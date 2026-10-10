@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Create your account{% endblock %}
+{% block body %}
+<div class="card formcard">
+  <h1>Create your account</h1>
+  <p class="muted">For students of this Python class.{% if st.signup_approval == '1' %} Your teacher will approve your account before you can sign in.{% endif %}</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    {% if st.join_code %}
+    <label for="c">Class code <span class="muted small">(from your teacher)</span></label>
+    <input id="c" type="text" name="join_code" autocapitalize="characters" autocomplete="off" required
+           value="{{ request.args.get('code', '') }}" style="text-transform:uppercase; letter-spacing:.1em">
+    {% endif %}
+    <label for="n">Full name</label>
+    <input id="n" type="text" name="full_name" required value="{{ form.full_name }}" autocomplete="name">
+    <label for="u">Username <span class="muted small">(no spaces, e.g. ravi.k)</span></label>
+    <input id="u" type="text" name="username" required value="{{ form.username }}" autocapitalize="none"
+           autocomplete="username" pattern="[A-Za-z0-9_.\-]{3,30}" title="3-30 letters, numbers, dots, dashes or underscores">
+    <label for="p">Password <span class="muted small">(at least 6 characters)</span></label>
+    <input id="p" type="password" name="password" required minlength="6" autocomplete="new-password">
+    <label for="p2">Repeat password</label>
+    <input id="p2" type="password" name="confirm" required minlength="6" autocomplete="new-password">
+    <button class="btn" type="submit">Create account</button>
+  </form>
+  <p class="small muted" style="text-align:center; margin-top:14px">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+</div>
+{% endblock %}

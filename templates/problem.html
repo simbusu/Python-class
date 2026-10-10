@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ problem.title }}{% endblock %}
+{% block bodyclass %}wide{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='codemirror/codemirror.css') }}">
+{% endblock %}
+{% block body %}
+<div class="crumbs"><a href="{{ url_for('unit_page', uid=unit.id) }}">{{ 'Day ' ~ unit.day if unit.day else 'Final' }}: {{ unit.title }}</a> › Problem</div>
+<div class="split">
+  <section>
+    <div class="card statement">
+      <div class="row" style="margin-bottom:8px">
+        <h1 style="font-size:1.35rem">{{ problem.title }}</h1>
+        <div class="spacer"></div>
+        {% if best %}<span class="badge {{ 'ok' if best[0] == best[1] else ('part' if best[0] else 'bad') }}" id="bestbadge">{{ 'Solved' if best[0] == best[1] else 'Best ' ~ best[0] ~ '/' ~ best[1] }}</span>{% endif %}
+      </div>
+      {{ problem.statement | md }}
+      <h3 style="margin-top:16px">Example{{ 's' if samples|length > 1 }}</h3>
+      {% for t in samples %}
+      <div class="samplebox">
+        <div><h4>Input</h4><pre class="sample">{{ t['in'] if t['in'] else '(no input)' }}</pre></div>
+        <div><h4>Expected output</h4><pre class="sample">{{ t.out }}</pre></div>
+      </div>
+      {% endfor %}
+      <p class="muted small" style="margin-top:8px">When you submit, your program is checked against {{ problem.tests | length }} tests
+        ({{ samples | length }} shown above, the rest hidden). Print only what is asked — prompts inside <code>input("...")</code> are ignored by the checker.</p>
+    </div>
+    {% if me.is_admin %}
+    <div class="card solution" style="margin-top:16px">
+      <div class="row"><h3>Reference solution (teacher only)</h3><div class="spacer"></div>
+        <button class="btn small ghost" id="loadsol" type="button">Load into editor</button>
+        <a class="btn small ghost" href="{{ url_for('admin_problem_subs', uid=unit.id, pid=problem.id) }}">Student submissions</a></div>
+      <pre id="solution">{{ problem.solution }}</pre>
+    </div>
+    {% endif %}
+    {% if history %}
+    <div class="card" style="margin-top:16px">
+      <h3>Your submissions</h3>
+      <table><tbody>
+      {% for h in history %}
+        <tr><td>{{ h.created_at | time }}</td>
+            <td class="num"><span class="badge {{ 'ok' if h.passed == h.total else ('part' if h.passed else 'bad') }}">{{ h.passed }}/{{ h.total }}</span></td></tr>
+      {% endfor %}
+      </tbody></table>
+    </div>
+    {% endif %}
+  </section>
+
+  <section>
+    <div class="card editorcard">
+      <div class="edhead">
+        <span class="file">main.py</span>
+        <div class="spacer"></div>
+        <button class="btn small ghost" type="button" id="reset">Reset to starter code</button>
+      </div>
+      <textarea id="code" class="fallback">{{ code }}</textarea>
+      <div class="io">
+        <div><h4>Input for “Run”</h4><textarea id="stdin" placeholder="Type input here, one value per line">{{ samples[0]['in'] if samples }}</textarea></div>
+        <div><h4>Output</h4><pre class="out" id="out"><span class="dim">Press Run to see what your program prints.</span></pre></div>
+      </div>
+      <div class="edfoot">
+        <button class="btn ghost" type="button" id="run">▶ Run</button>
+        <span class="muted small">Ctrl+Enter</span>
+        <div class="spacer"></div>
+        {% if status == 'open' or me.is_admin %}
+        <button class="btn go" type="button" id="submit">Submit for checking</button>
+        {% else %}
+        <span class="badge closed">Submissions closed</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="tests" id="tests"></div>
+    {% if nxt %}<p style="text-align:right"><a href="{{ url_for('problem_page', uid=unit.id, pid=nxt.id) }}">Next problem: {{ nxt.title }} →</a></p>{% endif %}
+  </section>
+</div>
+<script type="application/json" id="starter">{{ problem.starter | tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='codemirror/codemirror.js') }}"></script>
+<script src="{{ url_for('static', filename='codemirror/python.js') }}"></script>
+<script src="{{ url_for('static', filename='codemirror/matchbrackets.js') }}"></script>
+<script src="{{ url_for('static', filename='codemirror/closebrackets.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>
+PyClass.problemPage({
+  submitUrl: "{{ url_for('api_submit', uid=unit.id, pid=problem.id) }}",
+  draftKey: "draft-{{ me.id }}-{{ unit.id }}-{{ problem.id }}",
+  lastSubmitted: {{ (last.created_at if last else 0) | tojson }},
+  isAdmin: {{ 'true' if me.is_admin else 'false' }}
+});
+</script>
+{% endblock %}

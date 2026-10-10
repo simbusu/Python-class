@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ unit.title }}{% endblock %}
+{% block body %}
+<div class="crumbs"><a href="{{ url_for('home') }}">{{ 'Days' if me.is_admin else 'My course' }}</a> › {{ 'Day ' ~ unit.day if unit.day else 'Final' }}</div>
+<div class="row">
+  <h1>{{ 'Day ' ~ unit.day ~ ': ' if unit.day }}{{ unit.title }}</h1>
+  <span class="badge {{ status }}">{{ status | capitalize }}</span>
+</div>
+<p class="muted small">Slides: {{ unit.slides }}</p>
+
+<div class="card">
+  <h3>What this day covers</h3>
+  <ul class="topics">{% for t in unit.topics %}<li>{{ t }}</li>{% endfor %}</ul>
+</div>
+
+<h2>Quiz</h2>
+<div class="card row">
+  <div>
+    <b>{{ unit.quiz | length }} multiple-choice questions</b>
+    <div class="muted small">Time limit {{ unit.quiz_minutes }} minutes · one attempt · the timer starts when you open the quiz</div>
+  </div>
+  <div class="spacer"></div>
+  {% if me.is_admin %}
+    <a class="btn ghost" href="{{ url_for('quiz', uid=unit.id) }}">Preview with answers</a>
+  {% elif s.quiz_done %}
+    <span class="badge ok">Score {{ s.quiz_score }}/{{ s.quiz_total }}</span>
+    <a class="btn ghost" href="{{ url_for('quiz_result', uid=unit.id) }}">View</a>
+  {% elif status == 'open' %}
+    <a class="btn go" href="{{ url_for('quiz', uid=unit.id) }}">{{ 'Continue quiz' if s.quiz_started else 'Start quiz' }}</a>
+  {% else %}
+    <span class="badge closed">Quiz closed</span>
+  {% endif %}
+</div>
+
+<h2>Coding problems</h2>
+<div class="plist">
+{% for p in unit.problems %}
+  {% set b = s.best[p.id] %}
+  <a class="card pitem {{ 'done' if b and b[0] == b[1] }}" href="{{ url_for('problem_page', uid=unit.id, pid=p.id) }}">
+    <span class="pnum">{{ loop.index }}</span>
+    <div><b>{{ p.title }}</b></div>
+    <div class="spacer"></div>
+    {% if me.is_admin %}
+      <span class="muted small">{{ p.tests | length }} tests</span>
+    {% elif b %}
+      <span class="badge {{ 'ok' if b[0] == b[1] else ('part' if b[0] else 'bad') }}">{{ 'Solved' if b[0] == b[1] else 'Best ' ~ b[0] ~ '/' ~ b[1] }}</span>
+    {% else %}
+      <span class="badge">Not tried</span>
+    {% endif %}
+  </a>
+{% endfor %}
+</div>
+{% if status == 'closed' and not me.is_admin %}
+<p class="note" style="margin-top:16px">This day is closed: you can still open the problems and run your code, but new submissions are not counted.</p>
+{% endif %}
+{% endblock %}

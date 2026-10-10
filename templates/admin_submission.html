@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Submission{% endblock %}
+{% block body %}
+<div class="crumbs"><a href="{{ url_for('admin_student', sid=s.id) }}">{{ s.full_name }}</a> ›
+  {% if unit and problem %}<a href="{{ url_for('admin_problem_subs', uid=unit.id, pid=problem.id) }}">{{ problem.title }}</a> › {% endif %}Submission</div>
+<div class="row">
+  <h1>{{ problem.title if problem else sub.problem_id }}</h1>
+  <span class="badge {{ 'ok' if sub.passed == sub.total else ('part' if sub.passed else 'bad') }}">{{ sub.passed }}/{{ sub.total }} tests</span>
+</div>
+<p class="muted">{{ s.full_name }} ({{ s.username }}) · {{ sub.created_at | time }}</p>
+<div class="card solution"><pre>{{ sub.code }}</pre></div>
+<h2>Tests</h2>
+{% for d in details %}
+<details class="test" {{ 'open' if not d.ok and d.sample }}>
+  <summary><span class="badge {{ 'ok' if d.ok else 'bad' }}">{{ 'Passed' if d.ok else 'Failed' }}</span> Test {{ d.n }}
+    {% if not d.sample and d.error %}<span class="muted small">— {{ d.error }}</span>{% endif %}</summary>
+  {% if d.sample %}
+  <div class="body">
+    <div><h5>Input</h5><pre>{{ d.input or '(no input)' }}</pre></div>
+    <div><h5>Expected</h5><pre>{{ d.expected }}</pre></div>
+    <div><h5>Output</h5><pre>{{ d.got }}</pre></div>
+    {% if d.error %}<div class="wide"><h5>Error</h5><pre style="color:var(--red)">{{ d.error }}</pre></div>{% endif %}
+  </div>
+  {% endif %}
+</details>
+{% endfor %}
+{% endblock %}

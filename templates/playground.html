@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Playground{% endblock %}
+{% block bodyclass %}wide{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='codemirror/codemirror.css') }}">
+{% endblock %}
+{% block body %}
+<h1>Playground</h1>
+<p class="muted">Try out any Python code here. Nothing is graded or saved on the server (your code is kept in this browser).</p>
+<div class="card editorcard">
+  <div class="edhead"><span class="file">playground.py</span><div class="spacer"></div>
+    <button class="btn small ghost" type="button" id="clear">Clear</button></div>
+  <textarea id="code" class="fallback">name = input("What is your name? ")
+print("Hello,", name)
+
+for i in range(1, 6):
+    print(i, "squared is", i ** 2)
+</textarea>
+  <div class="io">
+    <div><h4>Input</h4><textarea id="stdin" placeholder="Input for your program, one value per line">Python learner</textarea></div>
+    <div><h4>Output</h4><pre class="out" id="out"><span class="dim">Press Run (or Ctrl+Enter).</span></pre></div>
+  </div>
+  <div class="edfoot"><button class="btn" type="button" id="run">▶ Run</button><span class="muted small">Ctrl+Enter</span></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='codemirror/codemirror.js') }}"></script>
+<script src="{{ url_for('static', filename='codemirror/python.js') }}"></script>
+<script src="{{ url_for('static', filename='codemirror/matchbrackets.js') }}"></script>
+<script src="{{ url_for('static', filename='codemirror/closebrackets.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>PyClass.playground({ draftKey: "playground-{{ me.id }}" });</script>
+{% endblock %}

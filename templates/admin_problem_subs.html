@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ problem.title }} · submissions{% endblock %}
+{% block body %}
+<div class="crumbs"><a href="{{ url_for('unit_page', uid=unit.id) }}">{{ 'Day ' ~ unit.day if unit.day else 'Final' }}</a> ›
+  <a href="{{ url_for('problem_page', uid=unit.id, pid=problem.id) }}">{{ problem.title }}</a> › Submissions</div>
+<h1>{{ problem.title }}: all students</h1>
+<div class="tablewrap" style="margin-top:14px">
+<table>
+  <thead><tr><th>Student</th><th class="num">Best</th><th class="num">Attempts</th><th>Latest submission</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><a href="{{ url_for('admin_student', sid=r.uid) }}">{{ r.full_name }}</a> <span class="muted small mono">{{ r.username }}</span></td>
+    <td class="num">{% if r.best is not none %}<span class="badge {{ 'ok' if r.best == problem.tests|length else ('part' if r.best else 'bad') }}">{{ r.best }}/{{ problem.tests|length }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+    <td class="num">{{ r.attempts }}</td>
+    <td class="small">{{ r.created_at | time }}</td>
+    <td>{% if r.sub_id %}<a href="{{ url_for('admin_submission', sub_id=r.sub_id) }}">View code</a>{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="muted">No students yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

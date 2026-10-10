@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Teacher · Days{% endblock %}
+{% block body %}
+<div class="row" style="margin-bottom:6px">
+  <h1>Days</h1><div class="spacer"></div>
+  <a class="btn ghost" href="{{ url_for('admin_students') }}">{{ students }} student{{ '' if students == 1 else 's' }}</a>
+  <a class="btn" href="{{ url_for('admin_results') }}">Results</a>
+</div>
+<p class="muted">Open a day when you teach it. <b>Locked</b>: students can't see it. <b>Open</b>: quiz and submissions allowed.
+  <b>Closed</b>: read-only, and students can now see the correct quiz answers.</p>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Day</th><th>Title</th><th class="num">Quiz taken</th><th class="num">Students coding</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for u in units %}{% set st = statuses[u.id] %}
+  <tr>
+    <td><b>{{ u.day or 'Final' }}</b></td>
+    <td><a href="{{ url_for('unit_page', uid=u.id) }}">{{ u.title }}</a><div class="muted small">{{ u.quiz|length }} questions · {{ u.problems|length }} problems · {{ u.quiz_minutes }} min quiz</div></td>
+    <td class="num">{{ quiz_counts.get(u.id, 0) }}/{{ students }}</td>
+    <td class="num">{{ sub_counts.get(u.id, 0) }}/{{ students }}</td>
+    <td>
+      <form method="post" action="{{ url_for('admin_set_status', uid=u.id) }}" class="seg">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        {% for s in ['locked', 'open', 'closed'] %}
+        <button type="submit" name="status" value="{{ s }}" class="{{ s }} {{ 'on' if st == s }}">{{ s|capitalize }}</button>
+        {% endfor %}
+      </form>
+    </td>
+    <td><a class="btn small ghost" href="{{ url_for('unit_page', uid=u.id) }}">Preview</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

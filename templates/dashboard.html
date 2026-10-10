@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}My course{% endblock %}
+{% block body %}
+{% set done_q = namespace(n=0, max=0) %}{% set done_p = namespace(n=0, max=0) %}
+{% for u in units %}{% set s = summary[u.id] %}
+  {% set done_q.n = done_q.n + (s.quiz_score or 0) %}{% set done_q.max = done_q.max + s.quiz_total %}
+  {% set done_p.n = done_p.n + s.solved %}{% set done_p.max = done_p.max + s.problems %}
+{% endfor %}
+<div class="row" style="align-items:flex-end; margin-bottom:18px">
+  <div>
+    <h1>Hello, {{ me.full_name or me.username }}</h1>
+    <div class="muted">Basic Python programming — 10 days. Open a day to take its quiz and solve its coding problems.</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="card" style="padding:10px 16px">
+    <div class="small muted">Your progress</div>
+    <b>{{ done_q.n }}</b><span class="muted">/{{ done_q.max }} quiz points</span> &nbsp;·&nbsp;
+    <b>{{ done_p.n }}</b><span class="muted">/{{ done_p.max }} problems solved</span>
+  </div>
+</div>
+
+<div class="grid">
+{% for u in units %}
+  {% set st = statuses[u.id] %}{% set s = summary[u.id] %}
+  <a class="card daycard {{ 'locked' if st == 'locked' }}" href="{{ url_for('unit_page', uid=u.id) if st != 'locked' else '#' }}">
+    <span class="badge {{ st }}">{{ {'locked': 'Not open yet', 'open': 'Open', 'closed': 'Closed'}[st] }}</span>
+    <div class="daynum">{{ 'Day ' ~ u.day if u.day else 'Final' }}</div>
+    <h3>{{ u.title }}</h3>
+    {% if st != 'locked' %}
+    <div class="bar"><i style="width: {{ (100 * s.solved / s.problems) | round | int if s.problems else 0 }}%"></i></div>
+    <div class="stats">
+      <span>Quiz: {% if s.quiz_done %}<b>{{ s.quiz_score }}/{{ s.quiz_total }}</b>{% else %}not taken{% endif %}</span>
+      <span>Problems: <b>{{ s.solved }}/{{ s.problems }}</b></span>
+    </div>
+    {% else %}
+    <div class="stats"><span>{{ u.topics[:3] | join(', ') }}…</span></div>
+    {% endif %}
+  </a>
+{% endfor %}
+</div>
+{% endblock %}

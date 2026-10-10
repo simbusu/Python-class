@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Teacher · Students{% endblock %}
+{% block body %}
+<h1>Students</h1>
+
+{% if created %}
+<div class="card" style="margin:16px 0; border-color:#b9e1c8">
+  <div class="row"><h3>{{ created|length }} account{{ 's' if created|length != 1 }} created — give these to your students</h3>
+    <div class="spacer"></div><button class="btn small ghost noprint" onclick="window.print()">Print</button></div>
+  <p class="muted small noprint">Passwords are shown only now. Students can change them after signing in. If someone forgets, use “New password” below.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Name</th><th>Username</th><th>Password</th></tr></thead>
+    <tbody>{% for c in created %}<tr><td>{{ c.name }}</td><td class="mono">{{ c.username }}</td><td class="mono"><b>{{ c.password }}</b></td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+{% for p in problems %}<div class="flash error">{{ p }}</div>{% endfor %}
+
+{% if pending %}
+<div class="card noprint" style="margin:16px 0; border-color:#f1df9c; background:var(--yellow-soft)">
+  <div class="row"><h3>{{ pending|length }} student{{ 's' if pending|length != 1 }} waiting for approval</h3><div class="spacer"></div>
+    <form method="post" action="{{ url_for('admin_approve_all') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn small go">Approve all</button></form></div>
+  <div class="tablewrap" style="margin-top:10px"><table><tbody>
+  {% for s in pending %}
+    <tr><td><b>{{ s.full_name }}</b></td><td class="mono">{{ s.username }}</td><td class="muted small">{{ s.created_at | time }}</td>
+      <td style="text-align:right; white-space:nowrap">
+        <form method="post" action="{{ url_for('admin_approve_student', sid=s.id) }}" style="display:inline">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn small go">Approve</button></form>
+        <form method="post" action="{{ url_for('admin_delete_student', sid=s.id) }}" style="display:inline" onsubmit="return confirm('Reject and delete {{ s.username }}?')">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn small danger">Reject</button></form>
+      </td></tr>
+  {% endfor %}
+  </tbody></table></div>
+</div>
+{% endif %}
+
+<div class="card noprint" style="margin:16px 0">
+  <div class="row"><h3>Self sign-up</h3><span class="badge {{ 'open' if st.signup_open == '1' else 'locked' }}">{{ 'On' if st.signup_open == '1' else 'Off' }}</span></div>
+  <p class="muted small">Let students create their own accounts. Share the link and class code with your class, then turn sign-up off once everyone has joined.</p>
+  <form method="post" action="{{ url_for('admin_signup_settings') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label style="font-weight:400; display:flex; gap:8px; align-items:center"><input type="checkbox" name="signup_open" value="1" {{ 'checked' if st.signup_open == '1' }}> Students can create accounts</label>
+    <label style="font-weight:400; display:flex; gap:8px; align-items:center; margin-top:6px"><input type="checkbox" name="signup_approval" value="1" {{ 'checked' if st.signup_approval == '1' }}> I must approve each new account before it can sign in</label>
+    <label for="jc">Class code <span class="muted small">(students must type this to sign up; leave empty for no code)</span></label>
+    <div class="row">
+      <input id="jc" type="text" name="join_code" value="{{ st.join_code }}" maxlength="30" style="max-width:220px; font-family:var(--mono); letter-spacing:.1em; text-transform:uppercase">
+      <button class="btn small ghost" type="submit" form="newcodeform">Make a new code</button>
+    </div>
+    <input type="hidden" name="action" value="save">
+    <div class="row" style="margin-top:12px"><button class="btn" type="submit">Save sign-up settings</button></div>
+  </form>
+  <form id="newcodeform" method="post" action="{{ url_for('admin_signup_settings') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="newcode"></form>
+  {% if st.signup_open == '1' %}
+  <div class="note" style="margin-top:14px">
+    <b>Share with students:</b><br>
+    Sign-up link: <code id="slink">{{ signup_url }}{% if st.join_code %}?code={{ st.join_code }}{% endif %}</code>
+    <button class="btn small ghost" type="button" onclick="navigator.clipboard.writeText(document.getElementById('slink').textContent).then(()=>this.textContent='Copied')">Copy</button>
+    {% if st.join_code %}<br>Class code: <code>{{ st.join_code }}</code> <span class="muted small">(already filled in if they use the link)</span>{% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="card noprint" style="margin:16px 0">
+  <h3>Add students yourself</h3>
+  <p class="muted small">One student per line: <code>username, full name, password</code>. The password is optional — leave it out and a 6-letter password is made for you.</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <textarea name="lines" rows="6" placeholder="ravi, Ravi Kumar&#10;priya, Priya S, mypass123&#10;arun"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" type="submit">Create accounts</button></div>
+  </form>
+</div>
+
+<div class="tablewrap noprint">
+<table>
+  <thead><tr><th>Username</th><th>Name</th><th>Added</th><th></th></tr></thead>
+  <tbody>
+  {% for s in students %}
+  <tr>
+    <td class="mono"><a href="{{ url_for('admin_student', sid=s.id) }}">{{ s.username }}</a></td>
+    <td>{{ s.full_name }}</td>
+    <td class="muted small">{{ s.created_at | time }}</td>
+    <td style="text-align:right; white-space:nowrap">
+      <form method="post" action="{{ url_for('admin_reset_password', sid=s.id) }}" style="display:inline">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn small ghost">New password</button></form>
+      <form method="post" action="{{ url_for('admin_delete_student', sid=s.id) }}" style="display:inline"
+            onsubmit="return confirm('Delete {{ s.username }} and all their quiz answers and submissions?')">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn small danger">Delete</button></form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4" class="muted">No students yet — add them above.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

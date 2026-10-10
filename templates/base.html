@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Python Class{% endblock %} · Python Class</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<meta name="csrf" content="{{ csrf_token() }}">
+{% block head %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="{{ url_for('home') }}"><span class="logo">py</span> Python Class</a>
+    {% if me %}
+    <nav>
+      {% set ep = request.endpoint or '' %}
+      {% if me.is_admin %}
+        <a href="{{ url_for('admin_home') }}" class="{{ 'on' if ep == 'admin_home' }}">Days</a>
+        <a href="{{ url_for('admin_students') }}" class="{{ 'on' if ep == 'admin_students' }}">Students</a>
+        <a href="{{ url_for('admin_results') }}" class="{{ 'on' if ep == 'admin_results' }}">Results</a>
+      {% else %}
+        <a href="{{ url_for('home') }}" class="{{ 'on' if ep == 'home' }}">My course</a>
+      {% endif %}
+      <a href="{{ url_for('playground') }}" class="{{ 'on' if ep == 'playground' }}">Playground</a>
+      <a href="{{ url_for('change_password') }}" class="{{ 'on' if ep == 'change_password' }}">Password</a>
+      <span class="who">{{ me.full_name or me.username }}{% if me.is_admin %} (teacher){% endif %}</span>
+      <form method="post" action="{{ url_for('logout') }}" style="display:inline">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button type="submit">Sign out</button>
+      </form>
+    </nav>
+    {% endif %}
+  </div>
+</header>
+<main class="wrap">
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}
+    <div class="flash {{ cat }}">{{ msg }}</div>
+  {% endfor %}
+  {% block body %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Teacher · Results{% endblock %}
+{% block bodyclass %}wide{% endblock %}
+{% block body %}
+<div class="row" style="margin-bottom:6px">
+  <h1>Results</h1><div class="spacer"></div>
+  <a class="btn" href="{{ url_for('admin_results_csv') }}">Download CSV (Excel)</a>
+</div>
+<p class="muted small">Each cell: <b>quiz score</b> · <b>problems fully solved</b>. Click a student to see their answers and code.</p>
+<div class="tablewrap">
+<table class="results">
+  <thead><tr><th>Student</th>
+    {% for u in units %}<th class="num">{{ 'Day ' ~ u.day if u.day else 'Final' }}{% if statuses[u.id] == 'locked' %}<br><span class="badge locked">locked</span>{% endif %}</th>{% endfor %}
+    <th class="num">Quiz total<br><span class="muted">/{{ max_quiz }}</span></th><th class="num">Solved<br><span class="muted">/{{ max_prob }}</span></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><a href="{{ url_for('admin_student', sid=r.s.id) }}"><b>{{ r.s.full_name }}</b></a><div class="muted small mono">{{ r.s.username }}</div></td>
+    {% for u in units %}{% set v = r.summary[u.id] %}
+    <td class="num"><span class="cell">
+      {% if v.quiz_score is not none %}<span class="badge {{ 'ok' if v.quiz_score >= v.quiz_total * 0.7 else ('part' if v.quiz_score >= v.quiz_total * 0.4 else 'bad') }}">{{ v.quiz_score }}/{{ v.quiz_total }}</span>{% else %}<span class="muted">–</span>{% endif %}
+      · <b>{{ v.solved }}</b><span class="muted">/{{ v.problems }}</span></span></td>
+    {% endfor %}
+    <td class="num"><b>{{ r.quiz_total }}</b></td><td class="num"><b>{{ r.solved_total }}</b></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="{{ units|length + 3 }}" class="muted">No students yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Quiz · {{ unit.title }}{% endblock %}
+{% block body %}
+<div class="crumbs"><a href="{{ url_for('unit_page', uid=unit.id) }}">{{ 'Day ' ~ unit.day if unit.day else 'Final' }}</a> › Quiz</div>
+<h1>Quiz: {{ unit.title }}</h1>
+<form method="post" id="quizform">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="quizbar">
+    <span class="timer" id="timer" data-left="{{ remaining }}">--:--</span>
+    <span class="muted small" id="answered">0 of {{ order | length }} answered</span>
+    <div class="spacer"></div>
+    <button class="btn go" type="submit">Submit quiz</button>
+  </div>
+  {% for qi in order %}{% set q = unit.quiz[qi] %}
+  <div class="card q">
+    <div class="qtext"><span class="qnum">{{ loop.index }}.</span>{{ q.q }}</div>
+    {% if q.code %}<pre class="code">{{ q.code }}</pre>{% endif %}
+    <div class="opts{{ " mono" if q.code }}">
+      {% for o in q.options %}
+      <label class="opt"><input type="radio" name="q{{ qi }}" value="{{ loop.index0 }}"><span>{{ o }}</span></label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  <div class="row"><div class="spacer"></div><button class="btn go" type="submit">Submit quiz</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var form = document.getElementById('quizform');
+  var key = 'quiz-{{ me.id }}-{{ unit.id }}';
+  var total = {{ order | length }};
+  var submitting = false;
+  function save() {
+    var data = {};
+    form.querySelectorAll('input[type=radio]:checked').forEach(function (r) { data[r.name] = r.value; });
+    try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {}
+    document.getElementById('answered').textContent = Object.keys(data).length + ' of ' + total + ' answered';
+    return Object.keys(data).length;
+  }
+  try {
+    var saved = JSON.parse(localStorage.getItem(key) || '{}');
+    Object.keys(saved).forEach(function (n) {
+      var el = form.querySelector('input[name="' + n + '"][value="' + saved[n] + '"]');
+      if (el) el.checked = true;
+    });
+  } catch (e) {}
+  save();
+  form.addEventListener('change', save);
+  form.addEventListener('submit', function (ev) {
+    if (submitting) return;
+    var n = save();
+    if (n < total && !confirm('You answered ' + n + ' of ' + total + ' questions. Submit anyway?')) { ev.preventDefault(); return; }
+    submitting = true;
+    try { localStorage.removeItem(key); } catch (e) {}
+  });
+  var t = document.getElementById('timer');
+  var end = Date.now() + parseInt(t.dataset.left, 10) * 1000;
+  function tick() {
+    var left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    t.textContent = Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+    t.classList.toggle('low', left <= 60);
+    if (left <= 0) {
+      if (!submitting) { submitting = true; save(); try { localStorage.removeItem(key); } catch (e) {} form.submit(); }
+      return;
+    }
+    setTimeout(tick, 500);
+  }
+  tick();
+  window.addEventListener('beforeunload', function (e) { if (!submitting) { e.preventDefault(); e.returnValue = ''; } });
+})();
+</script>
+{% endblock %}
