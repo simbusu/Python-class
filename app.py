@@ -3,7 +3,7 @@ Python Class - online tests and coding practice.
 
 Start the site:   python app.py            (then open http://<this-computer>:5000)
 Options:          python app.py --port 8000
-The first visit asks you to create the teacher (admin) account.
+The first visit asks you to create the tutor (admin) account.
 """
 import csv
 import io
@@ -25,6 +25,7 @@ from markupsafe import Markup, escape
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from content import UNITS, UNIT_BY_ID, get_problem
+from forms import FEEDBACK_FIELDS, PROFILE_FIELDS, RATING_LABELS, parse as parse_form
 from runner import grade, run_code
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -68,6 +69,8 @@ CREATE TABLE IF NOT EXISTS submissions (
   code TEXT NOT NULL, passed INTEGER NOT NULL, total INTEGER NOT NULL, details TEXT, created_at REAL NOT NULL);
 CREATE INDEX IF NOT EXISTS sub_idx ON submissions(user_id, unit_id, problem_id);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS profiles (user_id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS feedback (user_id INTEGER PRIMARY KEY, data TEXT NOT NULL, submitted_at REAL NOT NULL);
 """
 
 
@@ -108,7 +111,7 @@ def unit_status(uid):
     return unit_statuses().get(uid, "locked")
 
 
-SETTING_DEFAULTS = {"signup_open": "0", "join_code": "", "signup_approval": "0"}
+SETTING_DEFAULTS = {"signup_open": "0", "join_code": "", "signup_approval": "0", "feedback_open": "0"}
 
 
 def settings():
@@ -120,6 +123,25 @@ def settings():
 def set_setting(key, value):
     db().execute("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                  (key, str(value)))
+
+
+def get_profile(user_id):
+    r = db().execute("SELECT data FROM profiles WHERE user_id = ?", (user_id,)).fetchone()
+    return json.loads(r["data"]) if r else {}
+
+
+def save_profile(user_id, values):
+    db().execute("INSERT INTO profiles (user_id, data, updated_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE "
+                 "SET data = excluded.data, updated_at = excluded.updated_at", (user_id, json.dumps(values), time.time()))
+
+
+def profile_complete(p):
+    return all(p.get(f["name"]) for f in PROFILE_FIELDS if f["required"])
+
+
+def get_feedback(user_id):
+    r = db().execute("SELECT data, submitted_at FROM feedback WHERE user_id = ?", (user_id,)).fetchone()
+    return (json.loads(r["data"]), r["submitted_at"]) if r else ({}, None)
 
 # ------------------------------------------------------------------ helpers
 
@@ -192,7 +214,14 @@ def current_user():
 
 @app.context_processor
 def inject():
-    return {"me": current_user(), "units": UNITS}
+    me = current_user()
+    extra = {}
+    if me and not me["is_admin"] and request.endpoint not in ("static",):
+        st = settings()
+        extra = {"profile_missing": not profile_complete(get_profile(me["id"])),
+                 "feedback_open": st["feedback_open"] == "1",
+                 "feedback_done": get_feedback(me["id"])[1] is not None}
+    return {"me": me, "units": UNITS, **extra}
 
 
 def login_required(f):
@@ -286,7 +315,7 @@ def setup():
             db().execute("INSERT INTO users (username, full_name, password_hash, is_admin, created_at) VALUES (?,?,?,1,?)",
                          (username, name or username, generate_password_hash(pw), time.time()))
             db().commit()
-            flash("Teacher account created. Please sign in.", "ok")
+            flash("Tutor account created. Please sign in.", "ok")
             return redirect(url_for("login"))
     return render_template("setup.html")
 
@@ -299,7 +328,7 @@ def login():
         u = db().execute("SELECT * FROM users WHERE username = ?", (request.form.get("username", "").strip(),)).fetchone()
         if u and check_password_hash(u["password_hash"], request.form.get("password", "")):
             if not u["approved"]:
-                flash("Your account is waiting for your teacher's approval. Please try again later.", "error")
+                flash("Your account is waiting for your tutor's approval. Please try again later.", "error")
                 return render_template("login.html", signup_open=settings()["signup_open"] == "1")
             session.clear()
             session.permanent = True
@@ -317,15 +346,16 @@ def register():
     st = settings()
     if st["signup_open"] != "1":
         return render_template("message.html", title="Sign-up is closed",
-                               text="Please ask your teacher for an account, or to open sign-up."), 403
+                               text="Please ask your tutor for an account, or to open sign-up."), 403
     form = {"username": "", "full_name": ""}
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         name = " ".join(request.form.get("full_name", "").split())
         pw = request.form.get("password", "")
-        form = {"username": username, "full_name": name}
+        prof, prof_errors = parse_form(PROFILE_FIELDS, request.form)
+        form = {"username": username, "full_name": name, **prof}
         if st["join_code"] and request.form.get("join_code", "").strip().lower() != st["join_code"].lower():
-            flash("The class code is not correct. Ask your teacher for it.", "error")
+            flash("The class code is not correct. Ask your tutor for it.", "error")
         elif not re.fullmatch(r"[A-Za-z0-9_.-]{3,30}", username):
             flash("Username: 3-30 letters or numbers (dots, dashes and underscores are also OK, no spaces).", "error")
         elif len(name) < 2:
@@ -334,21 +364,25 @@ def register():
             flash("Password must be at least 6 characters.", "error")
         elif pw != request.form.get("confirm", ""):
             flash("The two passwords do not match.", "error")
+        elif prof_errors:
+            for e in prof_errors:
+                flash(e, "error")
         else:
             approved = 0 if st["signup_approval"] == "1" else 1
             try:
-                db().execute("INSERT INTO users (username, full_name, password_hash, created_at, approved) VALUES (?,?,?,?,?)",
-                             (username, name, generate_password_hash(pw), time.time(), approved))
+                cur = db().execute("INSERT INTO users (username, full_name, password_hash, created_at, approved) VALUES (?,?,?,?,?)",
+                                   (username, name, generate_password_hash(pw), time.time(), approved))
+                save_profile(cur.lastrowid, prof)
                 db().commit()
             except sqlite3.IntegrityError:
                 flash("That username is already taken - please choose another.", "error")
-                return render_template("register.html", st=st, form=form)
+                return render_template("register.html", st=st, form=form, fields=PROFILE_FIELDS)
             if approved:
                 flash("Account created. You can sign in now.", "ok")
             else:
-                flash("Account created. Your teacher must approve it before you can sign in.", "ok")
+                flash("Account created. Your tutor must approve it before you can sign in.", "ok")
             return redirect(url_for("login"))
-    return render_template("register.html", st=st, form=form)
+    return render_template("register.html", st=st, form=form, fields=PROFILE_FIELDS)
 
 
 @app.route("/logout", methods=["POST"])
@@ -360,6 +394,7 @@ def logout():
 @app.route("/password", methods=["GET", "POST"])
 @login_required
 def change_password():
+    """The password form lives on the My details / My account page."""
     if request.method == "POST":
         u = current_user()
         if not check_password_hash(u["password_hash"], request.form.get("old", "")):
@@ -372,8 +407,8 @@ def change_password():
             db().execute("UPDATE users SET password_hash = ? WHERE id = ?", (generate_password_hash(request.form["new"]), u["id"]))
             db().commit()
             flash("Password changed.", "ok")
-            return redirect(url_for("home"))
-    return render_template("password.html")
+    return redirect(url_for("profile") + "#password")
+
 
 # ------------------------------------------------------------------ student pages
 
@@ -467,6 +502,54 @@ def problem_page(uid, pid):
                            best=unit_summary(me["id"])[uid]["best"][pid])
 
 
+@app.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    me = current_user()
+    fields = [] if me["is_admin"] else PROFILE_FIELDS
+    values = get_profile(me["id"])
+    name = me["full_name"]
+    if request.method == "POST":
+        name = " ".join(request.form.get("full_name", "").split())
+        new, errors = parse_form(fields, request.form)
+        values = new
+        if len(name) < 2:
+            errors.insert(0, "Please enter your full name.")
+        for e in errors:
+            flash(e, "error")
+        if not errors:
+            db().execute("UPDATE users SET full_name = ? WHERE id = ?", (name, me["id"]))
+            if not me["is_admin"]:
+                save_profile(me["id"], new)
+            db().commit()
+            flash("Your details are saved.", "ok")
+            return redirect(url_for("profile") if me["is_admin"] else url_for("home"))
+    return render_template("profile.html", fields=fields, values=values, full_name=name)
+
+
+@app.route("/feedback", methods=["GET", "POST"])
+@login_required
+def feedback():
+    me = current_user()
+    if me["is_admin"]:
+        return redirect(url_for("admin_feedback"))
+    if settings()["feedback_open"] != "1":
+        return render_template("message.html", title="Feedback is not open",
+                               text="Your tutor will open the feedback form at the end of the course."), 403
+    values, submitted = get_feedback(me["id"])
+    if request.method == "POST":
+        values, errors = parse_form(FEEDBACK_FIELDS, request.form)
+        for e in errors:
+            flash(e, "error")
+        if not errors:
+            db().execute("INSERT INTO feedback (user_id, data, submitted_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE "
+                         "SET data = excluded.data, submitted_at = excluded.submitted_at", (me["id"], json.dumps(values), time.time()))
+            db().commit()
+            flash("Thank you for your feedback!", "ok")
+            return redirect(url_for("home"))
+    return render_template("feedback.html", fields=FEEDBACK_FIELDS, values=values, submitted=submitted, rating_labels=RATING_LABELS)
+
+
 @app.route("/playground")
 @login_required
 def playground():
@@ -503,7 +586,7 @@ def api_submit(uid, pid):
         db().commit()
     return jsonify(passed=passed, total=total, details=details)
 
-# ------------------------------------------------------------------ teacher pages
+# ------------------------------------------------------------------ tutor pages
 
 
 @app.route("/admin")
@@ -559,7 +642,8 @@ def admin_students():
         db().commit()
     students = db().execute("SELECT * FROM users WHERE is_admin = 0 AND approved = 1 ORDER BY username").fetchall()
     pending = db().execute("SELECT * FROM users WHERE is_admin = 0 AND approved = 0 ORDER BY created_at").fetchall()
-    return render_template("admin_students.html", students=students, pending=pending, created=created,
+    profiles = {u["id"]: get_profile(u["id"]) for u in list(students) + list(pending)}
+    return render_template("admin_students.html", students=students, pending=pending, created=created, profiles=profiles,
                            problems=problems, st=settings(),
                            signup_url=request.url_root.rstrip("/") + url_for("register"))
 
@@ -615,6 +699,8 @@ def admin_reset_password(sid):
 def admin_delete_student(sid):
     db().execute("DELETE FROM submissions WHERE user_id = ?", (sid,))
     db().execute("DELETE FROM quiz_attempts WHERE user_id = ?", (sid,))
+    db().execute("DELETE FROM profiles WHERE user_id = ?", (sid,))
+    db().execute("DELETE FROM feedback WHERE user_id = ?", (sid,))
     db().execute("DELETE FROM users WHERE id = ? AND is_admin = 0", (sid,))
     db().commit()
     flash("Student deleted.", "ok")
@@ -680,7 +766,9 @@ def admin_student(sid):
         abort(404)
     subs = db().execute("""SELECT id, unit_id, problem_id, passed, total, created_at FROM submissions
                            WHERE user_id = ? ORDER BY id DESC LIMIT 200""", (sid,)).fetchall()
-    return render_template("admin_student.html", s=s, summary=unit_summary(sid), atts=quiz_attempts(sid), subs=subs)
+    fb, fb_at = get_feedback(sid)
+    return render_template("admin_student.html", s=s, summary=unit_summary(sid), atts=quiz_attempts(sid), subs=subs,
+                           profile=get_profile(sid), pfields=PROFILE_FIELDS, fb=fb, fb_at=fb_at, ffields=FEEDBACK_FIELDS)
 
 
 @app.route("/admin/student/<int:sid>/quiz/<uid>")
@@ -721,9 +809,62 @@ def admin_problem_subs(uid, pid):
     return render_template("admin_problem_subs.html", unit=unit, problem=problem, rows=rows)
 
 
+@app.route("/admin/feedback", methods=["GET", "POST"])
+@admin_required
+def admin_feedback():
+    if request.method == "POST":
+        set_setting("feedback_open", "1" if request.form.get("open") == "1" else "0")
+        db().commit()
+        flash("Feedback form is now " + ("open" if request.form.get("open") == "1" else "closed") + ".", "ok")
+        return redirect(url_for("admin_feedback"))
+    rows = db().execute("""SELECT f.data, f.submitted_at, u.id, u.username, u.full_name FROM feedback f
+                           JOIN users u ON u.id = f.user_id ORDER BY f.submitted_at DESC""").fetchall()
+    responses = [{"u": r, "data": json.loads(r["data"]), "at": r["submitted_at"]} for r in rows]
+    summary = []
+    for f in FEEDBACK_FIELDS:
+        vals = [x["data"].get(f["name"]) for x in responses if x["data"].get(f["name"])]
+        if f["kind"] == "rating":
+            nums = [int(v) for v in vals]
+            summary.append({"f": f, "avg": (sum(nums) / len(nums)) if nums else None, "n": len(nums),
+                            "counts": {k: nums.count(k) for k in range(5, 0, -1)}})
+        elif f["kind"] == "choice":
+            summary.append({"f": f, "n": len(vals), "counts": {o: vals.count(o) for o in f["options"]}})
+    total = db().execute("SELECT COUNT(*) FROM users WHERE is_admin = 0 AND approved = 1").fetchone()[0]
+    return render_template("admin_feedback.html", responses=responses, summary=summary, total=total,
+                           fields=FEEDBACK_FIELDS, is_open=settings()["feedback_open"] == "1", rating_labels=RATING_LABELS)
+
+
+@app.route("/admin/feedback.csv")
+@admin_required
+def admin_feedback_csv():
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Username", "Name", "Submitted"] + [f["label"] for f in FEEDBACK_FIELDS])
+    for r in db().execute("""SELECT f.data, f.submitted_at, u.username, u.full_name FROM feedback f
+                             JOIN users u ON u.id = f.user_id ORDER BY u.username"""):
+        d = json.loads(r["data"])
+        w.writerow([r["username"], r["full_name"], fmt_time(r["submitted_at"])] + [d.get(f["name"], "") for f in FEEDBACK_FIELDS])
+    return Response(buf.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename=course_feedback_{datetime.now():%Y%m%d}.csv"})
+
+
+@app.route("/admin/students.csv")
+@admin_required
+def admin_students_csv():
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Username", "Name", "Approved", "Joined"] + [f["label"] for f in PROFILE_FIELDS])
+    for u in db().execute("SELECT * FROM users WHERE is_admin = 0 ORDER BY username").fetchall():
+        p = get_profile(u["id"])
+        w.writerow([u["username"], u["full_name"], "Yes" if u["approved"] else "Pending", fmt_time(u["created_at"])]
+                   + [p.get(f["name"], "") for f in PROFILE_FIELDS])
+    return Response(buf.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename=students_{datetime.now():%Y%m%d}.csv"})
+
+
 @app.errorhandler(403)
 def forbidden(_e):
-    return render_template("message.html", title="Not allowed", text="This page is for the teacher only."), 403
+    return render_template("message.html", title="Not allowed", text="This page is for the tutor only."), 403
 
 
 @app.errorhandler(404)

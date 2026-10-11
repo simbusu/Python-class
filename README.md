@@ -2,7 +2,7 @@
 
 A small website for a 10-day basic Python 3 course. Students sign in, take a timed quiz for each day,
 write Python code in the browser and submit it, and the site checks it automatically.
-The teacher opens each day, sees every student's scores and code, and downloads the results for Excel.
+The tutor opens each day, sees every student's scores and code, and downloads the results for Excel.
 
 **What's inside**
 
@@ -10,7 +10,7 @@ The teacher opens each day, sees every student's scores and code, and downloads 
 - 120 multiple-choice questions (10 per day, 20 in the final), 15-minute timer per day, 30 minutes for the final
 - 34 coding problems (3 per day, 4 in the final), each checked against 3–7 tests (some hidden)
 - Code editor with syntax colouring, a **Run** button with custom input, and a free **Playground**
-- Teacher pages: open/close days, add students in bulk, results grid, CSV export, view any submission,
+- Tutor pages: open/close days, add students in bulk, results grid, CSV export, view any submission,
   reset passwords, allow a quiz retake, reference solutions for every problem
 
 Everything runs on one computer. No internet is needed once it's installed.
@@ -45,7 +45,7 @@ Give the second address to your students. Keep the window open during class (Ctr
 
 ## 2. First-time setup
 
-1. Open `http://localhost:5000` on the server. You'll be asked to **create the teacher account**.
+1. Open `http://localhost:5000` on the server. You'll be asked to **create the tutor account**.
 2. Go to **Students** and paste one student per line:
    ```
    ravi, Ravi Kumar
@@ -69,7 +69,7 @@ Give the second address to your students. Keep the window open during class (Ctr
 
 Useful buttons:
 
-- **Preview** a day as the teacher — the quiz preview shows correct answers; each problem shows the reference solution
+- **Preview** a day as the tutor — the quiz preview shows correct answers; each problem shows the reference solution
   (**Load into editor** lets you demonstrate it).
 - **Allow retake** on a student's page removes their quiz attempt (e.g. if their computer crashed).
 - **New password** if a student forgets theirs. Students can change their own password under **Password**.
@@ -124,7 +124,7 @@ so a typo in an answer is caught before students see it.
    from app import app as application
    ```
 6. Back on the Web tab, turn on **Force HTTPS**, then click the green **Reload** button.
-7. Open `https://yourname.pythonanywhere.com` and create the teacher account.
+7. Open `https://yourname.pythonanywhere.com` and create the tutor account.
 
 The free site runs for one month at a time: PythonAnywhere emails you before it expires, and one click (or the
 button on the Web tab) extends it. Nothing is deleted if it pauses. If something doesn't work, the **error log**

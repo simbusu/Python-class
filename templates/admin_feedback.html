@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Tutor · Feedback{% endblock %}
+{% block body %}
+<div class="row" style="margin-bottom:6px">
+  <h1>Course feedback</h1><span class="badge {{ 'open' if is_open else 'locked' }}">{{ 'Open' if is_open else 'Closed' }}</span>
+  <div class="spacer"></div>
+  <a class="btn ghost" href="{{ url_for('admin_feedback_csv') }}">Download CSV</a>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    {% if is_open %}<button class="btn danger" name="open" value="0">Close feedback form</button>
+    {% else %}<button class="btn go" name="open" value="1">Open feedback form</button>{% endif %}
+  </form>
+</div>
+<p class="muted">When open, students see a “Give course feedback” card on their home page. Open it at the end of the course.
+  <b>{{ responses|length }}</b> of {{ total }} students have responded.</p>
+
+{% if responses %}
+<div class="grid" style="margin-top:16px">
+  {% for x in summary %}
+  <div class="card">
+    <div class="small muted" style="margin-bottom:6px">{{ x.f.label }}</div>
+    {% if x.f.kind == 'rating' %}
+      <div class="scorebig" style="font-size:2rem">{{ '%.1f' % x.avg if x.avg is not none else '–' }}<span class="muted" style="font-size:1rem"> / 5</span></div>
+      {% for k, c in x.counts.items() %}
+      <div class="barrow"><span>{{ k }}★</span><div class="bar"><i style="width:{{ (100 * c / x.n) | round | int if x.n else 0 }}%"></i></div><span class="muted small">{{ c }}</span></div>
+      {% endfor %}
+    {% else %}
+      {% for k, c in x.counts.items() %}
+      <div class="barrow wide"><span>{{ k }}</span><div class="bar"><i style="width:{{ (100 * c / x.n) | round | int if x.n else 0 }}%"></i></div><span class="muted small">{{ c }}</span></div>
+      {% endfor %}
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<h2>All responses</h2>
+{% for r in responses %}
+<details class="card" style="margin-bottom:10px">
+  <summary style="cursor:pointer"><b>{{ r.u.full_name }}</b> <span class="muted small mono">{{ r.u.username }}</span>
+    · {{ r.data.get('overall') }}★ · <span class="muted small">{{ r.at | time }}</span></summary>
+  <table style="margin-top:10px"><tbody>
+  {% for f in fields %}<tr><td class="muted small" style="width:45%">{{ f.label }}</td>
+    <td style="white-space:pre-wrap">{% if f.kind == 'rating' and r.data.get(f.name) %}{{ r.data[f.name] }}★ ({{ rating_labels[r.data[f.name]|int] }}){% else %}{{ r.data.get(f.name) or '–' }}{% endif %}</td></tr>{% endfor %}
+  </tbody></table>
+</details>
+{% endfor %}
+{% else %}
+<div class="card muted">No feedback yet.</div>
+{% endif %}
+{% endblock %}

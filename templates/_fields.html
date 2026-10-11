@@ -1,0 +1,29 @@
+{% macro field(f, value, rating_labels=None) %}
+<div class="field">
+  <label for="f_{{ f.name }}">{{ f.label }}{% if f.required %} <span class="req" title="required">*</span>{% endif %}</label>
+  {% if f.help %}<div class="help">{{ f.help }}</div>{% endif %}
+  {% if f.kind == 'choice' %}
+    <div class="pills" role="radiogroup" aria-label="{{ f.label }}">
+      {% for o in f.options %}
+      <label class="pill"><input type="radio" name="{{ f.name }}" value="{{ o }}" {{ 'checked' if value == o }} {{ 'required' if f.required }}><span>{{ o }}</span></label>
+      {% endfor %}
+    </div>
+  {% elif f.kind == 'rating' %}
+    <div class="starwrap"><div class="stars" role="radiogroup" aria-label="{{ f.label }}">
+      {% for n in range(5, 0, -1) %}
+      <input type="radio" id="f_{{ f.name }}_{{ n }}" name="{{ f.name }}" value="{{ n }}" {{ 'checked' if value == n|string }} {{ 'required' if f.required }}>
+      <label for="f_{{ f.name }}_{{ n }}" title="{{ rating_labels[n] if rating_labels else n }}">★</label>
+      {% endfor %}
+    </div><span class="starnote"></span></div>
+  {% elif f.kind == 'textarea' %}
+    <textarea id="f_{{ f.name }}" name="{{ f.name }}" rows="3" maxlength="2000" {{ 'required' if f.required }} style="font-family:inherit">{{ value or '' }}</textarea>
+  {% elif f.kind == 'number' %}
+    <input id="f_{{ f.name }}" type="number" name="{{ f.name }}" min="{{ f.min or 0 }}" max="{{ f.max or 100 }}" step="1" inputmode="numeric"
+           value="{{ value if value != '' and value is not none else '' }}" {{ 'required' if f.required }} style="max-width:140px">
+  {% elif f.kind == 'phone' %}
+    <input id="f_{{ f.name }}" type="tel" name="{{ f.name }}" inputmode="tel" autocomplete="tel" maxlength="16" value="{{ value or '' }}" {{ 'required' if f.required }} style="max-width:240px">
+  {% else %}
+    <input id="f_{{ f.name }}" type="text" name="{{ f.name }}" maxlength="200" value="{{ value or '' }}" {{ 'required' if f.required }}>
+  {% endif %}
+</div>
+{% endmacro %}

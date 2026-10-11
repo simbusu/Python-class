@@ -109,7 +109,7 @@ var PyClass = (function () {
         var cls = r.passed === r.total ? 'ok' : (r.passed ? 'part' : 'bad');
         var msg = r.passed === r.total ? '✔ All ' + r.total + ' tests passed — well done!' :
           r.passed + ' of ' + r.total + ' tests passed. Check the failed tests below, fix your code and submit again.';
-        if (opt.isAdmin) msg += ' (teacher test — not saved)';
+        if (opt.isAdmin) msg += ' (tutor test — not saved)';
         tests.innerHTML = '<div class="verdict ' + cls + '">' + msg + '</div>' + r.details.map(testHtml).join('');
         var badge = document.getElementById('bestbadge');
         if (!opt.isAdmin) {

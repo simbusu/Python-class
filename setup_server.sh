@@ -131,6 +131,6 @@ else
   echo "  Open:  http://$IP"
   [ -n "$DOMAIN" ] && echo "  (https://$DOMAIN will work after the DNS step above)"
 fi
-echo "  First visit: create the teacher account."
+echo "  First visit: create the tutor account."
 echo "  Your data is kept in $DATA_DIR (back up classroom.db)."
 echo "================================================================"

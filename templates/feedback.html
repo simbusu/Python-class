@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_fields.html" import field %}
+{% block title %}Course feedback{% endblock %}
+{% block body %}
+<div class="card formcard wideform">
+  <h1>Course feedback</h1>
+  <p class="muted">Thank you for attending the Python course! Your answers help us improve the next batch.
+    Fields marked <span class="req">*</span> are required.</p>
+  {% if submitted %}<div class="note" style="margin:10px 0">You sent your feedback on {{ submitted | time }}. You can change it below while the form is open.</div>{% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    {% for f in fields %}{{ field(f, values.get(f.name), rating_labels) }}{% endfor %}
+    <button class="btn" type="submit">{{ 'Update my feedback' if submitted else 'Send feedback' }}</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.starwrap').forEach(function (box) {
+  var note = box.querySelector('.starnote');
+  var labels = {1: 'Poor', 2: 'Fair', 3: 'Good', 4: 'Very good', 5: 'Excellent'};
+  function show() { var c = box.querySelector('input:checked'); note.textContent = c ? labels[c.value] : ''; }
+  box.addEventListener('change', show); show();
+});
+</script>
+{% endblock %}

@@ -8,6 +8,22 @@
     <button class="btn small ghost">New password</button></form>
 </div>
 
+<div class="grid" style="margin-top:16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr))">
+  <div class="card">
+    <h3>Details</h3>
+    {% if profile %}
+    <table><tbody>{% for f in pfields %}<tr><td class="muted small" style="width:40%">{{ f.label }}</td><td style="white-space:pre-wrap">{{ profile.get(f.name) or '–' }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="muted">Not filled in yet. The student will be asked to complete it on their home page.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h3>Course feedback</h3>
+    {% if fb_at %}
+    <p class="muted small">Sent {{ fb_at | time }}</p>
+    <table><tbody>{% for f in ffields %}<tr><td class="muted small" style="width:50%">{{ f.label }}</td><td style="white-space:pre-wrap">{{ (fb.get(f.name) ~ '★') if f.kind == 'rating' and fb.get(f.name) else (fb.get(f.name) or '–') }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="muted">No feedback yet.</p>{% endif %}
+  </div>
+</div>
+
 <div class="tablewrap" style="margin-top:16px">
 <table>
   <thead><tr><th>Day</th><th>Quiz</th><th>Problems (best score)</th></tr></thead>

@@ -6,14 +6,14 @@
   {% if student %}<a href="{{ url_for('admin_student', sid=student.id) }}">{{ student.full_name }}</a>
   {% else %}<a href="{{ url_for('unit_page', uid=unit.id) }}">{{ 'Day ' ~ unit.day if unit.day else 'Final' }}</a>{% endif %} › Quiz
 </div>
-<h1>{% if preview %}Quiz preview (teacher): {% elif student %}{{ student.full_name }} — {% endif %}{{ unit.title }}</h1>
+<h1>{% if preview %}Quiz preview (tutor): {% elif student %}{{ student.full_name }} — {% endif %}{{ unit.title }}</h1>
 
 {% if attempt %}
 <div class="card row" style="margin:14px 0 18px">
   <div><div class="scorebig">{{ attempt.score }}<span class="muted" style="font-size:1.3rem">/{{ attempt.total }}</span></div></div>
   <div>
     <div>Submitted {{ attempt.submitted_at | time }}{% if attempt.late %} <span class="badge bad">after time limit</span>{% endif %}</div>
-    {% if not reveal %}<div class="muted small">Correct answers will be shown here after your teacher closes this day.</div>{% endif %}
+    {% if not reveal %}<div class="muted small">Correct answers will be shown here after your tutor closes this day.</div>{% endif %}
   </div>
 </div>
 {% elif preview %}

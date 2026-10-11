@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Teacher · Students{% endblock %}
+{% block title %}Tutor · Students{% endblock %}
 {% block body %}
-<h1>Students</h1>
+<div class="row"><h1>Students</h1><div class="spacer"></div>
+  <a class="btn ghost noprint" href="{{ url_for('admin_students_csv') }}">Download student details (CSV)</a></div>
 
 {% if created %}
 <div class="card" style="margin:16px 0; border-color:#b9e1c8">
@@ -23,7 +24,9 @@
       <button class="btn small go">Approve all</button></form></div>
   <div class="tablewrap" style="margin-top:10px"><table><tbody>
   {% for s in pending %}
-    <tr><td><b>{{ s.full_name }}</b></td><td class="mono">{{ s.username }}</td><td class="muted small">{{ s.created_at | time }}</td>
+    {% set p = profiles.get(s.id, {}) %}
+    <tr><td><b>{{ s.full_name }}</b><div class="small muted">{{ p.get('profession', '') }}{{ ' · ' ~ p.get('qualification') if p.get('qualification') }}</div></td>
+      <td class="mono">{{ s.username }}<div class="small muted">{{ p.get('phone', '') }}</div></td><td class="muted small">{{ s.created_at | time }}</td>
       <td style="text-align:right; white-space:nowrap">
         <form method="post" action="{{ url_for('admin_approve_student', sid=s.id) }}" style="display:inline">
           <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn small go">Approve</button></form>
@@ -74,12 +77,16 @@
 
 <div class="tablewrap noprint">
 <table>
-  <thead><tr><th>Username</th><th>Name</th><th>Added</th><th></th></tr></thead>
+  <thead><tr><th>Username</th><th>Name</th><th>Phone</th><th>Profession</th><th>Python</th><th>Added</th><th></th></tr></thead>
   <tbody>
   {% for s in students %}
   <tr>
     <td class="mono"><a href="{{ url_for('admin_student', sid=s.id) }}">{{ s.username }}</a></td>
-    <td>{{ s.full_name }}</td>
+    {% set p = profiles.get(s.id, {}) %}
+    <td>{{ s.full_name }}{% if not p.get('address') %} <span class="badge part" title="Contact details not filled in">details missing</span>{% endif %}</td>
+    <td class="small mono">{{ p.get('phone', '') }}</td>
+    <td class="small">{{ p.get('profession', '') }}</td>
+    <td class="small">{{ p.get('python_experience', '') }}</td>
     <td class="muted small">{{ s.created_at | time }}</td>
     <td style="text-align:right; white-space:nowrap">
       <form method="post" action="{{ url_for('admin_reset_password', sid=s.id) }}" style="display:inline">
@@ -90,7 +97,7 @@
     </td>
   </tr>
   {% else %}
-  <tr><td colspan="4" class="muted">No students yet — add them above.</td></tr>
+  <tr><td colspan="7" class="muted">No students yet — add them above.</td></tr>
   {% endfor %}
   </tbody>
 </table>

@@ -19,12 +19,15 @@
         <a href="{{ url_for('admin_home') }}" class="{{ 'on' if ep == 'admin_home' }}">Days</a>
         <a href="{{ url_for('admin_students') }}" class="{{ 'on' if ep == 'admin_students' }}">Students</a>
         <a href="{{ url_for('admin_results') }}" class="{{ 'on' if ep == 'admin_results' }}">Results</a>
+        <a href="{{ url_for('admin_feedback') }}" class="{{ 'on' if ep == 'admin_feedback' }}">Feedback</a>
       {% else %}
         <a href="{{ url_for('home') }}" class="{{ 'on' if ep == 'home' }}">My course</a>
+        <a href="{{ url_for('profile') }}" class="{{ 'on' if ep == 'profile' }}">My details</a>
+        {% if feedback_open %}<a href="{{ url_for('feedback') }}" class="{{ 'on' if ep == 'feedback' }}">Feedback</a>{% endif %}
       {% endif %}
       <a href="{{ url_for('playground') }}" class="{{ 'on' if ep == 'playground' }}">Playground</a>
-      <a href="{{ url_for('change_password') }}" class="{{ 'on' if ep == 'change_password' }}">Password</a>
-      <span class="who">{{ me.full_name or me.username }}{% if me.is_admin %} (teacher){% endif %}</span>
+      {% if me.is_admin %}<a href="{{ url_for('profile') }}" class="{{ 'on' if ep == 'profile' }}">My account</a>{% endif %}
+      <span class="who">{{ me.full_name or me.username }}{% if me.is_admin %} (tutor){% endif %}</span>
       <form method="post" action="{{ url_for('logout') }}" style="display:inline">
         <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button type="submit">Sign out</button>
       </form>

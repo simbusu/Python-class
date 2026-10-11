@@ -18,7 +18,7 @@ Quiz question fields
 Coding problem fields
   id, title, statement (simple markdown: `code`, ```blocks```, - lists)
   starter  code the editor starts with
-  solution reference solution (only teachers can see it)
+  solution reference solution (only tutors can see it)
   tests    list of {"in": stdin, "out": expected stdout}
   samples  how many of the first tests are shown to students
 """

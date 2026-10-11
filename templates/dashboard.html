@@ -19,6 +19,19 @@
   </div>
 </div>
 
+{% if profile_missing %}
+<div class="note row" style="margin-bottom:16px">
+  <div><b>Please complete your details.</b> We need your phone number and contact address to send your course completion certificate.</div>
+  <div class="spacer"></div><a class="btn small" href="{{ url_for('profile') }}">Complete my details</a>
+</div>
+{% endif %}
+{% if feedback_open %}
+<div class="card row" style="margin-bottom:16px; border-color:#9fd3b4; background:var(--green-soft)">
+  <div><b>{{ 'Thank you for your feedback!' if feedback_done else 'The course is complete — please share your feedback.' }}</b>
+    <div class="small muted">{{ 'You can still change your answers while the form is open.' if feedback_done else 'It takes about 2 minutes.' }}</div></div>
+  <div class="spacer"></div><a class="btn {{ 'ghost' if feedback_done else 'go' }}" href="{{ url_for('feedback') }}">{{ 'Edit my feedback' if feedback_done else 'Give course feedback' }}</a>
+</div>
+{% endif %}
 <div class="grid">
 {% for u in units %}
   {% set st = statuses[u.id] %}{% set s = summary[u.id] %}

@@ -27,7 +27,7 @@
     </div>
     {% if me.is_admin %}
     <div class="card solution" style="margin-top:16px">
-      <div class="row"><h3>Reference solution (teacher only)</h3><div class="spacer"></div>
+      <div class="row"><h3>Reference solution (tutor only)</h3><div class="spacer"></div>
         <button class="btn small ghost" id="loadsol" type="button">Load into editor</button>
         <a class="btn small ghost" href="{{ url_for('admin_problem_subs', uid=unit.id, pid=problem.id) }}">Student submissions</a></div>
       <pre id="solution">{{ problem.solution }}</pre>
