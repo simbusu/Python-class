@@ -5,10 +5,13 @@ body { margin: 0; background: #e9eef3; color: #1d2733; font-family: system-ui, -
 .tools { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 14px 20px; background: #1f4e79; color: #dce8f4; font-size: 14px; }
 .tools a { color: #fff; }
 .tools button { font: inherit; font-weight: 600; padding: 8px 16px; border: 0; border-radius: 8px; background: #ffd43b; color: #1f4e79; cursor: pointer; }
+.tools button.plain { background: transparent; color: #fff; border: 1px solid #b9cde1; }
+.tools button[disabled] { opacity: .7; cursor: wait; }
 .scroll { overflow-x: auto; padding: 20px; }
 .cert { position: relative; width: 297mm; height: 209.5mm; margin: 0 auto; padding: 10mm; background: #fff; overflow: hidden; }
-.frame { height: 100%; border: 1.6mm solid #1f4e79; outline: .6mm solid #ffd43b; outline-offset: -4mm; padding: 13mm 20mm 9mm;
+.frame { height: 100%; border: 1.6mm solid #1f4e79; padding: 13mm 20mm 9mm;
          display: flex; flex-direction: column; align-items: center; text-align: center; }
+.inner { position: absolute; inset: 14mm; border: .6mm solid #ffd43b; }
 .org { display: flex; align-items: center; justify-content: center; gap: 4mm; font-size: 9mm; line-height: 1.2; letter-spacing: .3mm; font-weight: 700; color: #1f4e79; }
 .org img { width: 20mm; height: 20mm; }
 h1 { margin: 4mm 0 5mm; font: 700 14mm/1.1 Georgia, "Times New Roman", serif; color: #1f4e79; }

@@ -72,6 +72,9 @@ CREATE INDEX IF NOT EXISTS sub_idx ON submissions(user_id, unit_id, problem_id);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS profiles (user_id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS feedback (user_id INTEGER PRIMARY KEY, data TEXT NOT NULL, submitted_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS cert_downloads (
+  user_id INTEGER PRIMARY KEY, name TEXT NOT NULL, last_at REAL NOT NULL,
+  times INTEGER NOT NULL DEFAULT 1, locked INTEGER NOT NULL DEFAULT 1);
 """
 
 
@@ -147,6 +150,21 @@ def profile_complete(p):
 def get_feedback(user_id):
     r = db().execute("SELECT data, submitted_at FROM feedback WHERE user_id = ?", (user_id,)).fetchone()
     return (json.loads(r["data"]), r["submitted_at"]) if r else ({}, None)
+
+
+def cert_download(user_id):
+    """The student's certificate download record, or None if they have not downloaded it."""
+    return db().execute("SELECT * FROM cert_downloads WHERE user_id = ?", (user_id,)).fetchone()
+
+
+def claim_cert_download(user_id, name):
+    """Use up the student's one download. False if it is already used and the tutor has not unlocked it.
+    A single SQL statement, so two clicks at the same moment cannot both succeed."""
+    cur = db().execute("""INSERT INTO cert_downloads (user_id, name, last_at) VALUES (?,?,?)
+                          ON CONFLICT(user_id) DO UPDATE SET name = excluded.name, last_at = excluded.last_at,
+                          times = times + 1, locked = 1 WHERE locked = 0""", (user_id, name, time.time()))
+    db().commit()
+    return cur.rowcount == 1
 
 
 def signature(name):
@@ -258,6 +276,9 @@ def inject():
                  "feedback_open": st["feedback_open"] == "1",
                  "feedback_done": get_feedback(me["id"])[1] is not None,
                  "cert_ready": st["cert_open"] == "1" and certificate_for(me, st) is not None}
+        if extra["cert_ready"]:
+            d = cert_download(me["id"])
+            extra["cert_locked"] = bool(d and d["locked"])
     return {"me": me, "units": UNITS, **extra}
 
 
@@ -587,7 +608,7 @@ def feedback():
     return render_template("feedback.html", fields=FEEDBACK_FIELDS, values=values, submitted=submitted, rating_labels=RATING_LABELS)
 
 
-@app.route("/certificate")
+@app.route("/certificate", methods=["GET", "POST"])
 @login_required
 def certificate():
     me = current_user()
@@ -603,7 +624,16 @@ def certificate():
         if final_attempt(me["id"]):
             text = f"You need at least {st['cert_min']}% in the Final Test quiz. Please talk to your tutor."
         return render_template("message.html", title="No certificate yet", text=text), 403
-    return render_template("certificate.html", certs=[cert], st=st, back=url_for("home"))
+    if request.method == "POST" and claim_cert_download(me["id"], cert["name"]):
+        resp = app.make_response(render_template("certificate.html", certs=[cert], st=st, back=url_for("home"), once=True))
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    d = cert_download(me["id"])
+    if d and d["locked"]:
+        return render_template("message.html", title="You have already downloaded your certificate",
+                               text=f"It was opened on {fmt_time(d['last_at'])}. "
+                                    "If you need it again, please ask your tutor to unlock it."), 403
+    return render_template("certificate_get.html", cert=cert)
 
 
 @app.route("/playground")
@@ -757,6 +787,7 @@ def admin_delete_student(sid):
     db().execute("DELETE FROM quiz_attempts WHERE user_id = ?", (sid,))
     db().execute("DELETE FROM profiles WHERE user_id = ?", (sid,))
     db().execute("DELETE FROM feedback WHERE user_id = ?", (sid,))
+    db().execute("DELETE FROM cert_downloads WHERE user_id = ?", (sid,))
     db().execute("DELETE FROM users WHERE id = ? AND is_admin = 0", (sid,))
     db().commit()
     flash("Student deleted.", "ok")
@@ -890,8 +921,19 @@ def admin_certificates():
         return redirect(url_for("admin_certificates"))
     st = settings()
     students = db().execute("SELECT * FROM users WHERE is_admin = 0 AND approved = 1 ORDER BY full_name").fetchall()
-    rows = [{"s": s, "att": final_attempt(s["id"]), "cert": certificate_for(s, st)} for s in students]
+    rows = [{"s": s, "att": final_attempt(s["id"]), "cert": certificate_for(s, st), "dl": cert_download(s["id"])}
+            for s in students]
     return render_template("admin_certificates.html", st=st, rows=rows, ready=sum(1 for r in rows if r["cert"]))
+
+
+@app.route("/admin/student/<int:sid>/certificate/unlock", methods=["POST"])
+@admin_required
+def admin_certificate_unlock(sid):
+    cur = db().execute("UPDATE cert_downloads SET locked = 0 WHERE user_id = ?", (sid,))
+    db().commit()
+    if cur.rowcount:
+        flash("Unlocked - the student can download the certificate one more time.", "ok")
+    return redirect(url_for("admin_certificates"))
 
 
 @app.route("/admin/certificates/sample")

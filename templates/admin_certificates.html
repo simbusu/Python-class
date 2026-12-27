@@ -14,7 +14,7 @@
   </form>
 </div>
 <p class="muted">When on, each student who has submitted the Final Test quiz{% if st.cert_min|int %} and scored at least {{ st.cert_min }}%{% endif %}
-  can open and print their own certificate. You can print certificates here at any time, even when this is off.</p>
+  can download their own certificate <b>once</b>. Click <b>Unlock</b> to let a student download it one more time. You can print certificates here at any time, even when this is off.</p>
 
 <form method="post" class="card" style="margin-bottom:16px">
   <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="save">
@@ -32,15 +32,22 @@
 
 <div class="tablewrap">
 <table>
-  <thead><tr><th>Student</th><th>Final quiz</th><th>Certificate</th></tr></thead>
+  <thead><tr><th>Student</th><th>Final quiz</th><th>Certificate</th><th>Student download</th></tr></thead>
   <tbody>
   {% for r in rows %}
   <tr>
     <td><a href="{{ url_for('admin_student', sid=r.s.id) }}"><b>{{ r.s.full_name }}</b></a><div class="muted small mono">{{ r.s.username }}</div></td>
     <td>{% if r.att %}<b>{{ r.att.score }}/{{ r.att.total }}</b>{% if r.att.late %} <span class="badge bad">late</span>{% endif %}{% else %}<span class="muted">Not submitted</span>{% endif %}</td>
     <td>{% if r.cert %}<a href="{{ url_for('admin_certificate', sid=r.s.id) }}">View certificate</a>{% elif r.att %}<span class="muted">Below {{ st.cert_min }}%</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+    <td>{% if not r.dl %}<span class="muted">Not yet</span>
+      {% else %}<div class="small">{{ r.dl.last_at | time }}{% if r.dl.times > 1 %} ({{ r.dl.times }} times){% endif %}
+        {% if r.dl.name != r.s.full_name %}<div>Name used: <b>{{ r.dl.name }}</b></div>{% endif %}</div>
+        {% if r.dl.locked %}<form method="post" action="{{ url_for('admin_certificate_unlock', sid=r.s.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn small ghost" style="margin-top:4px">Unlock</button></form>
+        {% else %}<span class="badge open">Unlocked for one more</span>{% endif %}
+      {% endif %}</td>
   </tr>
-  {% else %}<tr><td colspan="3" class="muted">No students yet.</td></tr>{% endfor %}
+  {% else %}<tr><td colspan="4" class="muted">No students yet.</td></tr>{% endfor %}
   </tbody>
 </table>
 </div>
