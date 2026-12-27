@@ -1,0 +1,3 @@
+# Keep signature images out of Git
+*
+!.gitignore

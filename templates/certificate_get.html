@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}My certificate{% endblock %}
+{% block body %}
+<div class="card formcard">
+  <h1>Get your certificate</h1>
+  <p>It will be made out to:</p>
+  <p style="font-size:1.4rem; margin:0"><b>{{ cert.name }}</b></p>
+  <p class="small"><a href="{{ url_for('profile') }}">Not spelled correctly? Fix it first</a></p>
+  <div class="note"><b>You can open it only once.</b> When it opens, click “Download PDF” straight away and keep the file safe.
+    To get it again, you will need to ask your tutor.</div>
+  <form method="post" style="margin-top:16px">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <button class="btn go">Open my certificate</button>
+    <a class="btn ghost" href="{{ url_for('home') }}">Not now</a>
+  </form>
+</div>
+{% endblock %}

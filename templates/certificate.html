@@ -1,0 +1,44 @@
+{% macro sign(name) %}{% set src = signature(name) %}{% if src %}<img class="sign" src="{{ src }}" alt="Signature of {{ name }}">{% endif %}{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ 'Certificate - ' ~ certs[0].name if certs|length == 1 else 'Certificates' }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='certificate.css') }}">
+</head>
+<body{% if once %} data-once{% endif %}>
+<div class="tools">
+  <a href="{{ back }}">&larr; Back</a>
+  <button type="button" id="download" data-name="{{ 'Certificate - ' ~ certs[0].name if certs|length == 1 else 'Certificates' }}">Download PDF</button>
+  <button type="button" class="plain" onclick="window.print()">Print</button>
+  {% if once %}<b>This page opens only once. Download the PDF before you close it.</b>{% endif %}
+</div>
+{% for c in certs %}
+<div class="scroll">
+<section class="cert">
+  {% if sample %}<div class="sample">SAMPLE</div>{% endif %}
+  <div class="inner"></div>
+  <div class="frame">
+    <div class="org"><img src="{{ url_for('static', filename='logo.svg') }}" alt="">{{ st.cert_org }}</div>
+    <h1>Certificate of Completion</h1>
+    <p class="lead">This certificate is proudly presented to</p>
+    <div class="name {{ 'xlong' if c.name|length > 45 else ('long' if c.name|length > 26 else '') }}">{{ c.name }}</div>
+    <p class="lead">for successfully completing the course and final test in</p>
+    <div class="course">{{ st.cert_course }}</div>
+    {% if st.cert_tutor2 %}<p class="lead given">Awarded on {{ c.date }}</p>{% endif %}
+    <div class="foot">
+      {% if st.cert_tutor2 %}<div>{{ sign(st.cert_tutor) }}<b>{{ st.cert_tutor }}</b><span>Tutor</span></div>
+      {% else %}<div><b>{{ c.date }}</b><span>Date</span></div>{% endif %}
+      <div class="seal" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="121" height="121" viewBox="0 0 100 100"><path d="M34 58 L24 97 L50 84 L76 97 L66 58 Z" fill="#2f6ea5"/><circle cx="50" cy="40" r="36" fill="#ffd43b"/><circle cx="50" cy="40" r="29" fill="none" stroke="#1f4e79" stroke-width="2"/><path d="M36 41 L46 51 L65 30" fill="none" stroke="#1f4e79" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div>{{ sign(st.cert_tutor2 or st.cert_tutor) }}<b>{{ st.cert_tutor2 or st.cert_tutor }}</b><span>Tutor</span></div>
+    </div>
+    <div class="num">Certificate no. {{ c.number }}</div>
+  </div>
+</section>
+</div>
+{% endfor %}
+<script src="{{ url_for('static', filename='html2canvas/html2canvas.min.js') }}"></script>
+<script src="{{ url_for('static', filename='certificate.js') }}"></script>
+</body>
+</html>

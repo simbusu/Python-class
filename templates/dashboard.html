@@ -25,6 +25,16 @@
   <div class="spacer"></div><a class="btn small" href="{{ url_for('profile') }}">Complete my details</a>
 </div>
 {% endif %}
+{% if cert_ready and cert_locked %}
+<div class="card" style="margin-bottom:16px"><b>You have downloaded your certificate. Congratulations!</b>
+  <div class="small muted">If you need it again, please ask your tutor to unlock it.</div></div>
+{% elif cert_ready %}
+<div class="card row" style="margin-bottom:16px; border-color:var(--yellow); background:var(--yellow-soft)">
+  <div><b>Congratulations! Your certificate is ready.</b>
+    <div class="small muted">Check that your name is spelled correctly under <a href="{{ url_for('profile') }}">My details</a> first. You can download it only once.</div></div>
+  <div class="spacer"></div><a class="btn go" href="{{ url_for('certificate') }}">Get my certificate</a>
+</div>
+{% endif %}
 {% if feedback_open %}
 <div class="card row" style="margin-bottom:16px; border-color:#9fd3b4; background:var(--green-soft)">
   <div><b>{{ 'Thank you for your feedback!' if feedback_done else 'The course is complete — please share your feedback.' }}</b>

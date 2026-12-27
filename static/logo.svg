@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Two people learning together from an open book">
+  <circle cx="45" cy="19" r="11" fill="#1f4e79"/>
+  <circle cx="81" cy="36" r="9" fill="#f2b01e"/>
+  <path d="M67 72 V60 C67 53 73 48 81 48 C89 48 95 53 95 60 V66 Z" fill="#f2b01e"/>
+  <path d="M54 43 C62 53 70 57 82 57" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+  <path d="M27 66 V52 C27 41 34 34 45 34 C56 34 63 41 63 52 V70 Z" fill="#1f4e79"/>
+  <path d="M52 42 C61 53 70 57 82 57" fill="none" stroke="#1f4e79" stroke-width="7" stroke-linecap="round"/>
+  <path d="M60 112 C47 100 28 97 8 100 V64 C28 61 47 65 60 77 C73 65 92 61 112 64 V100 C92 97 73 100 60 112 Z" fill="#2f6ea5" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M60 79 V108" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M19 76 C31 75 41 78 50 84 M19 87 C31 86 41 89 50 95 M101 76 C89 75 79 78 70 84 M101 87 C89 86 79 89 70 95" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
+</svg>
