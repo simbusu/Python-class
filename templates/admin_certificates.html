@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Tutor · Certificates{% endblock %}
+{% block body %}
+{% set is_open = st.cert_open == '1' %}
+<div class="row" style="margin-bottom:6px">
+  <h1>Certificates</h1><span class="badge {{ 'open' if is_open else 'locked' }}">{{ 'On' if is_open else 'Off' }}</span>
+  <div class="spacer"></div>
+  <a class="btn ghost" href="{{ url_for('admin_certificate_sample') }}">View a sample</a>
+  {% if ready %}<a class="btn ghost" href="{{ url_for('admin_certificates_print') }}">Print all ({{ ready }})</a>{% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="toggle">
+    {% if is_open %}<button class="btn danger" name="open" value="0">Turn off certificates</button>
+    {% else %}<button class="btn go" name="open" value="1">Turn on certificates</button>{% endif %}
+  </form>
+</div>
+<p class="muted">When on, each student who has submitted the Final Test quiz{% if st.cert_min|int %} and scored at least {{ st.cert_min }}%{% endif %}
+  can open and print their own certificate. You can print certificates here at any time, even when this is off.</p>
+
+<form method="post" class="card" style="margin-bottom:16px">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="save">
+  <h3>What the certificate says</h3>
+  <div class="grid">
+    <div><label for="c1">Course name</label><input type="text" id="c1" name="cert_course" maxlength="80" required value="{{ st.cert_course }}"></div>
+    <div><label for="c2">Class or school name</label><input type="text" id="c2" name="cert_org" maxlength="60" required value="{{ st.cert_org }}"></div>
+    <div><label for="c3">Tutor name</label><input type="text" id="c3" name="cert_tutor" maxlength="60" required value="{{ st.cert_tutor }}"></div>
+    <div><label for="c5">Second tutor name (optional)</label><input type="text" id="c5" name="cert_tutor2" maxlength="60" value="{{ st.cert_tutor2 }}"></div>
+    <div><label for="c4">Minimum final quiz score (%)</label><input type="number" id="c4" name="cert_min" min="0" max="100" required value="{{ st.cert_min }}">
+      <div class="small muted">0 = everyone who submits the final quiz</div></div>
+  </div>
+  <button class="btn" style="margin-top:14px">Save</button>
+</form>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Student</th><th>Final quiz</th><th>Certificate</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><a href="{{ url_for('admin_student', sid=r.s.id) }}"><b>{{ r.s.full_name }}</b></a><div class="muted small mono">{{ r.s.username }}</div></td>
+    <td>{% if r.att %}<b>{{ r.att.score }}/{{ r.att.total }}</b>{% if r.att.late %} <span class="badge bad">late</span>{% endif %}{% else %}<span class="muted">Not submitted</span>{% endif %}</td>
+    <td>{% if r.cert %}<a href="{{ url_for('admin_certificate', sid=r.s.id) }}">View certificate</a>{% elif r.att %}<span class="muted">Below {{ st.cert_min }}%</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="3" class="muted">No students yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

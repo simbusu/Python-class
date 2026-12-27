@@ -19,6 +19,7 @@
         <a href="{{ url_for('admin_home') }}" class="{{ 'on' if ep == 'admin_home' }}">Days</a>
         <a href="{{ url_for('admin_students') }}" class="{{ 'on' if ep == 'admin_students' }}">Students</a>
         <a href="{{ url_for('admin_results') }}" class="{{ 'on' if ep == 'admin_results' }}">Results</a>
+        <a href="{{ url_for('admin_certificates') }}" class="{{ 'on' if ep == 'admin_certificates' }}">Certificates</a>
         <a href="{{ url_for('admin_feedback') }}" class="{{ 'on' if ep == 'admin_feedback' }}">Feedback</a>
       {% else %}
         <a href="{{ url_for('home') }}" class="{{ 'on' if ep == 'home' }}">My course</a>

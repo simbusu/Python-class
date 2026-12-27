@@ -5,6 +5,7 @@ Start the site:   python app.py            (then open http://<this-computer>:500
 Options:          python app.py --port 8000
 The first visit asks you to create the tutor (admin) account.
 """
+import base64
 import csv
 import io
 import json
@@ -111,7 +112,11 @@ def unit_status(uid):
     return unit_statuses().get(uid, "locked")
 
 
-SETTING_DEFAULTS = {"signup_open": "0", "join_code": "", "signup_approval": "0", "feedback_open": "0"}
+SETTING_DEFAULTS = {"signup_open": "0", "join_code": "", "signup_approval": "0", "feedback_open": "0",
+                    "cert_open": "0", "cert_min": "0", "cert_course": "Basic Python Programming",
+                    "cert_org": "VNS Technologies", "cert_tutor": "Silambarasan S",
+                    "cert_tutor2": "Sumathi Rajagopal"}
+CERT_UNIT = "final"     # the unit whose quiz a student must finish to earn a certificate
 
 
 def settings():
@@ -142,6 +147,37 @@ def profile_complete(p):
 def get_feedback(user_id):
     r = db().execute("SELECT data, submitted_at FROM feedback WHERE user_id = ?", (user_id,)).fetchone()
     return (json.loads(r["data"]), r["submitted_at"]) if r else ({}, None)
+
+
+def signature(name):
+    """A tutor's signature as an embedded image, or "" if there is none. The file is
+    signatures/<name>.png, e.g. "Sumathi Rajagopal" -> signatures/sumathi-rajagopal.png.
+    It is matched by name so a signature never appears above someone else's name."""
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    path = os.path.join(BASE, "signatures", slug + ".png")
+    if not slug or not os.path.isfile(path):
+        return ""
+    with open(path, "rb") as f:
+        return "data:image/png;base64," + base64.b64encode(f.read()).decode("ascii")
+
+
+app.jinja_env.globals["signature"] = signature
+
+
+def final_attempt(user_id):
+    """The student's submitted final quiz, or None."""
+    return db().execute("SELECT * FROM quiz_attempts WHERE user_id = ? AND unit_id = ? AND submitted_at IS NOT NULL",
+                        (user_id, CERT_UNIT)).fetchone()
+
+
+def certificate_for(user, st):
+    """What to print on a student's certificate, or None if they have not earned it."""
+    att = final_attempt(user["id"])
+    if not att or att["score"] * 100 < int(st["cert_min"]) * att["total"]:
+        return None
+    d = datetime.fromtimestamp(att["submitted_at"])
+    return {"name": user["full_name"] or user["username"], "date": f"{d.day} {d:%B %Y}",
+            "number": f"PY-{d.year}-{user['id']:04d}"}
 
 # ------------------------------------------------------------------ helpers
 
@@ -220,7 +256,8 @@ def inject():
         st = settings()
         extra = {"profile_missing": not profile_complete(get_profile(me["id"])),
                  "feedback_open": st["feedback_open"] == "1",
-                 "feedback_done": get_feedback(me["id"])[1] is not None}
+                 "feedback_done": get_feedback(me["id"])[1] is not None,
+                 "cert_ready": st["cert_open"] == "1" and certificate_for(me, st) is not None}
     return {"me": me, "units": UNITS, **extra}
 
 
@@ -550,6 +587,25 @@ def feedback():
     return render_template("feedback.html", fields=FEEDBACK_FIELDS, values=values, submitted=submitted, rating_labels=RATING_LABELS)
 
 
+@app.route("/certificate")
+@login_required
+def certificate():
+    me = current_user()
+    if me["is_admin"]:
+        return redirect(url_for("admin_certificates"))
+    st = settings()
+    if st["cert_open"] != "1":
+        return render_template("message.html", title="Certificates are not ready yet",
+                               text="Your tutor will turn on certificates at the end of the course."), 403
+    cert = certificate_for(me, st)
+    if not cert:
+        text = "Submit the Final Test quiz to get your certificate."
+        if final_attempt(me["id"]):
+            text = f"You need at least {st['cert_min']}% in the Final Test quiz. Please talk to your tutor."
+        return render_template("message.html", title="No certificate yet", text=text), 403
+    return render_template("certificate.html", certs=[cert], st=st, back=url_for("home"))
+
+
 @app.route("/playground")
 @login_required
 def playground():
@@ -807,6 +863,64 @@ def admin_problem_subs(uid, pid):
             SELECT id FROM submissions y WHERE y.user_id = u.id AND y.unit_id = ? AND y.problem_id = ? ORDER BY id DESC LIMIT 1)
         WHERE u.is_admin = 0 AND u.approved = 1 ORDER BY u.username""", (uid, pid, uid, pid, uid, pid)).fetchall()
     return render_template("admin_problem_subs.html", unit=unit, problem=problem, rows=rows)
+
+
+@app.route("/admin/certificates", methods=["GET", "POST"])
+@admin_required
+def admin_certificates():
+    if request.method == "POST":
+        if request.form.get("action") == "toggle":
+            on = request.form.get("open") == "1"
+            set_setting("cert_open", "1" if on else "0")
+            flash("Certificates are now " + ("on." if on else "off."), "ok")
+        else:
+            new = {k: " ".join(request.form.get(k, "").split())[:n]
+                   for k, n in (("cert_course", 80), ("cert_org", 60), ("cert_tutor", 60), ("cert_tutor2", 60))}
+            pct = request.form.get("cert_min", "").strip()
+            if not all(v for k, v in new.items() if k != "cert_tutor2"):
+                flash("Please fill in the course, class and tutor names.", "error")
+            elif not re.fullmatch(r"[0-9]{1,3}", pct) or int(pct) > 100:
+                flash("Minimum score: please enter a whole number from 0 to 100.", "error")
+            else:
+                for k, v in new.items():
+                    set_setting(k, v)
+                set_setting("cert_min", int(pct))
+                flash("Certificate settings saved.", "ok")
+        db().commit()
+        return redirect(url_for("admin_certificates"))
+    st = settings()
+    students = db().execute("SELECT * FROM users WHERE is_admin = 0 AND approved = 1 ORDER BY full_name").fetchall()
+    rows = [{"s": s, "att": final_attempt(s["id"]), "cert": certificate_for(s, st)} for s in students]
+    return render_template("admin_certificates.html", st=st, rows=rows, ready=sum(1 for r in rows if r["cert"]))
+
+
+@app.route("/admin/certificates/sample")
+@admin_required
+def admin_certificate_sample():
+    d = datetime.now()
+    cert = {"name": "Student Name", "date": f"{d.day} {d:%B %Y}", "number": f"PY-{d.year}-0000"}
+    return render_template("certificate.html", certs=[cert], st=settings(), sample=True, back=url_for("admin_certificates"))
+
+
+@app.route("/admin/certificates/print")
+@admin_required
+def admin_certificates_print():
+    st = settings()
+    students = db().execute("SELECT * FROM users WHERE is_admin = 0 AND approved = 1 ORDER BY full_name").fetchall()
+    certs = [c for c in (certificate_for(s, st) for s in students) if c]
+    if not certs:
+        flash("No student has earned a certificate yet.", "error")
+        return redirect(url_for("admin_certificates"))
+    return render_template("certificate.html", certs=certs, st=st, back=url_for("admin_certificates"))
+
+
+@app.route("/admin/student/<int:sid>/certificate")
+@admin_required
+def admin_certificate(sid):
+    s = db().execute("SELECT * FROM users WHERE id = ? AND is_admin = 0", (sid,)).fetchone() or abort(404)
+    st = settings()
+    cert = certificate_for(s, st) or abort(404)
+    return render_template("certificate.html", certs=[cert], st=st, back=url_for("admin_certificates"))
 
 
 @app.route("/admin/feedback", methods=["GET", "POST"])
