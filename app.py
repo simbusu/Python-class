@@ -116,7 +116,7 @@ def unit_status(uid):
 
 
 SETTING_DEFAULTS = {"signup_open": "0", "join_code": "", "signup_approval": "0", "feedback_open": "0",
-                    "cert_open": "0", "cert_min": "0", "cert_course": "Basic Python Programming",
+                    "cert_open": "0", "cert_min": "50", "cert_course": "Basic Python Programming",
                     "cert_org": "VNS Technologies", "cert_tutor": "Silambarasan S",
                     "cert_tutor2": "Sumathi Rajagopal"}
 CERT_UNIT = "final"     # the unit whose quiz a student must finish to earn a certificate

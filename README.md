@@ -91,7 +91,7 @@ Useful buttons:
 ### Certificates
 
 1. Go to **Certificates**, check the course, class and tutor names, and click **View a sample**.
-2. Optionally set a minimum final quiz score. `0` means everyone who submits the Final Test quiz gets one.
+2. Students need at least 50% in the Final Test quiz. You can change this; `0` means everyone who submits it gets one.
 3. Click **Turn on certificates**. Students who qualify see **Get my certificate** on their home page.
    Each student can download it once. To allow one more download, click **Unlock** next to their name.
 4. **Print all** prints every earned certificate, one A4 landscape page each. **Download PDF** saves them as one file.
